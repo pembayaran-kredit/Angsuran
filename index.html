@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Koperasi Harian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #f3f4f6; font-family: sans-serif; }
+        .card { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); padding: 1.25rem; margin-bottom: 1rem; }
+        input, select { border: 1px solid #d1d5db; border-radius: 4px; padding: 0.5rem; width: 100%; margin-top: 0.25rem; }
+        label { font-weight: 600; font-size: 0.75rem; color: #374151; text-transform: uppercase; }
+        .btn { padding: 0.5rem 1rem; border-radius: 4px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background-color: #2563eb; color: white; }
+        .btn-indigo { background-color: #4f46e5; color: white; }
+        .status-badge { padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    </style>
+</head>
+<body class="p-4 md:p-6">
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-6 flex justify-between items-end border-b pb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800 tracking-tight">Koperasi Artha Harian</h1>
+                <p class="text-sm text-gray-500">Manajemen Kas & Komisi Kolektor</p>
+            </div>
+            <div id="clock" class="text-right text-xs text-gray-400 font-mono"></div>
+        </header>
+
+        <!-- Ringkasan Statistik -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+            <div class="card border-l-4 border-blue-600 bg-blue-50 !p-3">
+                <p class="text-[10px] text-blue-700 uppercase font-bold">Total Kas</p>
+                <h2 id="total-kas" class="text-base font-bold text-blue-800">Rp 0</h2>
+            </div>
+            <div class="card border-l-4 border-yellow-500 bg-yellow-50 !p-3">
+                <p class="text-[10px] text-yellow-700 uppercase font-bold">Angsuran Hari Ini</p>
+                <h2 id="total-angsuran-hari-ini" class="text-base font-bold text-yellow-800">Rp 0</h2>
+            </div>
+            <div class="card border-l-4 border-orange-500 bg-orange-50 !p-3">
+                <p class="text-[10px] text-orange-700 uppercase font-bold">Angsuran Bulan Ini</p>
+                <h2 id="total-angsuran-bulan-ini" class="text-base font-bold text-orange-800">Rp 0</h2>
+            </div>
+            <div class="card border-l-4 border-purple-600 bg-purple-50 !p-3">
+                <p class="text-[10px] text-purple-700 uppercase font-bold">Gaji/Komisi (3%)</p>
+                <h2 id="total-gaji" class="text-base font-bold text-purple-800">Rp 0</h2>
+            </div>
+            <div class="card border-l-4 border-green-500 bg-green-50 !p-3">
+                <p class="text-[10px] text-green-700 uppercase font-bold">Tabungan</p>
+                <h2 id="total-simpanan" class="text-base font-bold text-green-800">Rp 0</h2>
+            </div>
+            <div class="card border-l-4 border-red-500 bg-red-50 !p-3">
+                <p class="text-[10px] text-red-700 uppercase font-bold">Total Piutang</p>
+                <h2 id="total-pinjaman" class="text-base font-bold text-red-800">Rp 0</h2>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Form Input -->
+            <div class="lg:col-span-4">
+                <div class="card border-t-4 border-blue-500">
+                    <h3 class="text-md font-bold mb-4 text-blue-700 flex items-center">
+                        <span class="mr-2">📝</span> Transaksi Baru
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label>Tanggal Transaksi</label>
+                            <input type="date" id="tgl_transaksi">
+                        </div>
+                        <div>
+                            <label id="label-nasabah">Nama Nasabah / Sumber Kas</label>
+                            <input type="text" id="nama" list="list-nasabah" placeholder="Ketik nama...">
+                            <datalist id="list-nasabah"></datalist>
+                        </div>
+                        <div>
+                            <label>Jenis Transaksi</label>
+                            <select id="jenis" onchange="toggleInputs()" class="bg-white">
+                                <optgroup label="Operasional Nasabah">
+                                    <option value="pinjam">Pinjaman Baru (Cair)</option>
+                                    <option value="bayar">Bayar Angsuran</option>
+                                    <option value="tarik">Tarik Tabungan</option>
+                                    <option value="potong_hutang">Potong Hutang dgn Tabungan</option>
+                                </optgroup>
+                                <optgroup label="Manajemen Kas">
+                                    <option value="tambah_kas">Suntikan Kas / Modal Masuk</option>
+                                    <option value="tarik_kas_kantor">Tarik Kas untuk Kantor</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        
+                        <div id="pinjam-fields">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label>Tenor (Hari)</label>
+                                    <input type="number" id="tenor" placeholder="10">
+                                </div>
+                                <div>
+                                    <label>Bunga (%)</label>
+                                    <input type="number" id="persen_bunga" value="10" step="0.1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label id="label-nominal">Nominal (Rp)</label>
+                            <input type="number" id="nominal" placeholder="0" class="text-lg font-bold text-blue-600">
+                        </div>
+
+                        <div id="perhitungan-potongan" class="p-3 bg-gray-50 border rounded text-xs space-y-1">
+                            <div class="flex justify-between"><span>Biaya Admin (5%):</span> <span id="view-admin" class="font-bold text-red-500">Rp 0</span></div>
+                            <div class="flex justify-between"><span>Simpanan Wajib (5%):</span> <span id="view-tabungan" class="font-bold text-green-600">Rp 0</span></div>
+                            <div class="flex justify-between border-t pt-1 mt-1 font-bold text-blue-600">
+                                <span>Diterima Nasabah:</span> <span id="view-terima">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between text-gray-500 italic pt-1">
+                                <span>Total Tagihan di Kartu:</span> <span id="view-hutang-total">Rp 0</span>
+                            </div>
+                        </div>
+
+                        <button onclick="simpanTransaksi()" id="btn-submit" class="btn btn-primary w-full mt-2 shadow flex justify-center items-center">
+                            <span>Proses Sekarang</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel Data -->
+            <div class="lg:col-span-8 space-y-6">
+                <div class="card overflow-x-auto border-t-4 border-green-500 !p-0">
+                    <div class="p-4 border-b flex justify-between items-center">
+                        <h3 class="text-md font-bold flex items-center text-green-700">
+                            <span class="mr-2">👥</span> Monitoring Nasabah
+                        </h3>
+                    </div>
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-gray-50 text-gray-500 uppercase">
+                            <tr>
+                                <th class="px-4 py-3 border-b">Nasabah</th>
+                                <th class="px-4 py-3 border-b">Status</th>
+                                <th class="px-4 py-3 border-b">Sisa Tagihan</th>
+                                <th class="px-4 py-3 border-b">Tabungan</th>
+                                <th class="px-4 py-3 border-b text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-nasabah"></tbody>
+                    </table>
+                </div>
+
+                <!-- Riwayat -->
+                <div class="card border-t-4 border-indigo-500 !p-0">
+                    <div class="p-4 border-b flex justify-between items-center bg-indigo-50">
+                        <h3 class="text-md font-bold text-indigo-800">🔍 Riwayat & Filter Transaksi</h3>
+                        <div class="flex gap-2">
+                            <button onclick="resetFilter()" class="text-[10px] bg-white border px-3 py-1 rounded font-bold hover:bg-gray-100">RESET FILTER</button>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-3 border-b bg-white">
+                        <input type="text" id="filter_nama" placeholder="Cari nama..." oninput="render()" class="text-xs">
+                        <input type="date" id="filter_tgl_mulai" onchange="render()" class="text-xs">
+                        <input type="date" id="filter_tgl_akhir" onchange="render()" class="text-xs">
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
+                        <table class="w-full text-left text-[11px]">
+                            <thead class="bg-gray-50 sticky top-0 border-b">
+                                <tr>
+                                    <th class="px-4 py-2">Waktu</th>
+                                    <th class="px-4 py-2">Nama</th>
+                                    <th class="px-4 py-2">Keterangan</th>
+                                    <th class="px-4 py-2 text-right">Mutasi (Rp)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabel-log"></tbody>
+                        </table>
+                        <div id="no-data" class="hidden text-center py-10 text-gray-400 italic">Tidak ditemukan data.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-4 right-4 hidden bg-gray-900 text-white px-6 py-3 rounded-lg shadow-2xl z-50"></div>
+
+    <script>
+        let db = {
+            nasabah: {}, 
+            logs: [],
+            kas: 0 
+        };
+
+        const fmt = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+
+        // Inisialisasi Tanggal
+        const now = new Date();
+        const todayStr = now.toISOString().split('T')[0];
+        document.getElementById('tgl_transaksi').value = todayStr;
+        document.getElementById('filter_tgl_akhir').value = todayStr;
+        document.getElementById('filter_tgl_mulai').value = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        function toggleInputs() {
+            const jenis = document.getElementById('jenis').value;
+            const pnl = document.getElementById('perhitungan-potongan');
+            const pinjamFields = document.getElementById('pinjam-fields');
+            const labelNominal = document.getElementById('label-nominal');
+            const labelNasabah = document.getElementById('label-nasabah');
+            const btnSubmit = document.getElementById('btn-submit');
+            
+            btnSubmit.className = "btn w-full mt-2 shadow flex justify-center items-center ";
+
+            if (jenis === 'pinjam') {
+                pnl.classList.remove('hidden');
+                pinjamFields.classList.remove('hidden');
+                labelNominal.innerText = "Pokok Pinjaman (Rp)";
+                labelNasabah.innerText = "Nama Nasabah";
+                btnSubmit.classList.add('btn-primary');
+            } else if (jenis === 'tambah_kas') {
+                pnl.classList.add('hidden');
+                pinjamFields.classList.add('hidden');
+                labelNominal.innerText = "Nominal Suntikan (Rp)";
+                labelNasabah.innerText = "Sumber Kas (Owner/Modal)";
+                btnSubmit.classList.add('btn-indigo');
+            } else if (jenis === 'tarik_kas_kantor') {
+                pnl.classList.add('hidden');
+                pinjamFields.classList.add('hidden');
+                labelNominal.innerText = "Nominal Tarik (Rp)";
+                labelNasabah.innerText = "Keperluan Kantor";
+                btnSubmit.classList.add('bg-red-600', 'text-white');
+            } else {
+                pnl.classList.add('hidden');
+                pinjamFields.classList.add('hidden');
+                labelNasabah.innerText = "Nama Nasabah";
+                btnSubmit.classList.add('btn-primary');
+                if (jenis === 'bayar') labelNominal.innerText = "Angsuran (Rp)";
+                else labelNominal.innerText = "Nominal (Rp)";
+            }
+            updateCalculations();
+        }
+
+        function updateCalculations() {
+            const pokok = parseFloat(document.getElementById('nominal').value) || 0;
+            const bungaPersen = parseFloat(document.getElementById('persen_bunga').value) || 0;
+            
+            if (document.getElementById('jenis').value === 'pinjam') {
+                const admin = pokok * 0.05;
+                const tabungan = pokok * 0.05;
+                const cair = pokok - admin - tabungan;
+                const totalHutang = pokok + (pokok * (bungaPersen / 100));
+                
+                document.getElementById('view-admin').innerText = fmt(admin);
+                document.getElementById('view-tabungan').innerText = fmt(tabungan);
+                document.getElementById('view-terima').innerText = fmt(cair);
+                document.getElementById('view-hutang-total').innerText = fmt(totalHutang);
+            }
+        }
+
+        document.getElementById('nominal').addEventListener('input', updateCalculations);
+        document.getElementById('persen_bunga').addEventListener('input', updateCalculations);
+
+        function simpanTransaksi() {
+            const tglVal = document.getElementById('tgl_transaksi').value;
+            const nama = document.getElementById('nama').value.trim();
+            const jenis = document.getElementById('jenis').value;
+            const nominal = parseFloat(document.getElementById('nominal').value) || 0;
+
+            if (!tglVal || !nama || nominal <= 0) return showToast("⚠️ Data tidak lengkap!");
+
+            const isNasabahOp = ['pinjam', 'bayar', 'tarik', 'potong_hutang'].includes(jenis);
+            if (isNasabahOp && !db.nasabah[nama]) {
+                db.nasabah[nama] = { 
+                    hutang: 0, 
+                    tabungan: 0, 
+                    tglPinjamTerakhir: null, 
+                    tenor: 0 
+                };
+            }
+
+            const nsb = isNasabahOp ? db.nasabah[nama] : null;
+            let logKet = "";
+            let arusKas = 0;
+            let type = "standard";
+
+            if (jenis === 'pinjam') {
+                const tenor = parseInt(document.getElementById('tenor').value);
+                if (!tenor) return showToast("⚠️ Isi tenor!");
+                const admin = nominal * 0.05;
+                const tabungan = nominal * 0.05;
+                const cair = nominal - admin - tabungan;
+                const bunga = nominal * (parseFloat(document.getElementById('persen_bunga').value) / 100);
+                
+                if (db.kas < cair) return showToast("❌ Kas tidak cukup!");
+
+                nsb.hutang += (nominal + bunga);
+                nsb.tabungan += tabungan;
+                nsb.tglPinjamTerakhir = tglVal;
+                nsb.tenor = tenor;
+                db.kas -= cair;
+                logKet = `Pinjaman Baru (${tenor} hr)`;
+                arusKas = -cair;
+                type = "pinjam";
+            } 
+            else if (jenis === 'bayar') {
+                nsb.hutang -= nominal;
+                db.kas += nominal;
+                logKet = "Angsuran Nasabah";
+                arusKas = nominal;
+                type = "angsuran";
+            } 
+            else if (jenis === 'tarik') {
+                if (nsb.tabungan < nominal) return showToast("⚠️ Tabungan tidak cukup!");
+                nsb.tabungan -= nominal;
+                db.kas -= nominal;
+                logKet = "Tarik Tabungan";
+                arusKas = -nominal;
+            } 
+            else if (jenis === 'potong_hutang') {
+                if (nsb.tabungan < nominal || nsb.hutang < nominal) return showToast("⚠️ Saldo tidak mencukupi!");
+                nsb.tabungan -= nominal;
+                nsb.hutang -= nominal;
+                logKet = "Potong Hutang (Intern)";
+                arusKas = 0; 
+            }
+            else if (jenis === 'tambah_kas') {
+                db.kas += nominal;
+                logKet = "Suntikan Kas";
+                arusKas = nominal;
+                type = "kas-in";
+            }
+            else if (jenis === 'tarik_kas_kantor') {
+                db.kas -= nominal;
+                logKet = "Tarik Kas Kantor";
+                arusKas = -nominal;
+            }
+
+            db.logs.unshift({ 
+                tgl: tglVal, 
+                nama, 
+                ket: logKet, 
+                nominal: arusKas, 
+                type,
+                nominalAsli: nominal 
+            });
+
+            render();
+            document.getElementById('nominal').value = "";
+            showToast("✅ Berhasil!");
+        }
+
+        function getStatusNasabah(nsb) {
+            if (nsb.hutang <= 0) return { label: 'Lunas', class: 'bg-green-100 text-green-700' };
+            
+            if (nsb.tglPinjamTerakhir && nsb.tenor) {
+                const tglPinjam = new Date(nsb.tglPinjamTerakhir);
+                const tglJatuhTempo = new Date(tglPinjam);
+                tglJatuhTempo.setDate(tglPinjam.getDate() + nsb.tenor);
+                
+                const hariIni = new Date();
+                hariIni.setHours(0,0,0,0);
+                tglJatuhTempo.setHours(0,0,0,0);
+
+                if (hariIni > tglJatuhTempo) return { label: 'Jatuh Tempo', class: 'bg-red-100 text-red-700' };
+            }
+            
+            return { label: 'Berjalan', class: 'bg-blue-100 text-blue-700' };
+        }
+
+        function render() {
+            document.getElementById('total-kas').innerText = fmt(db.kas);
+            
+            let totalS = 0, totalH = 0, angsuranHariIni = 0, angsuranBulanIni = 0;
+            const now = new Date();
+            const curMonth = now.getMonth();
+            const curYear = now.getFullYear();
+            const curDayStr = now.toISOString().split('T')[0];
+
+            // Hitung Angsuran & Gaji
+            db.logs.forEach(log => {
+                if(log.type === 'angsuran') {
+                    if(log.tgl === curDayStr) angsuranHariIni += log.nominalAsli;
+                    const lDate = new Date(log.tgl);
+                    if(lDate.getMonth() === curMonth && lDate.getFullYear() === curYear) angsuranBulanIni += log.nominalAsli;
+                }
+            });
+
+            const gaji = angsuranBulanIni * 0.03;
+            document.getElementById('total-angsuran-hari-ini').innerText = fmt(angsuranHariIni);
+            document.getElementById('total-angsuran-bulan-ini').innerText = fmt(angsuranBulanIni);
+            document.getElementById('total-gaji').innerText = fmt(gaji);
+
+            // Render Nasabah
+            const tbodyN = document.getElementById('tabel-nasabah');
+            const datalist = document.getElementById('list-nasabah');
+            tbodyN.innerHTML = "";
+            datalist.innerHTML = "";
+
+            for (let n in db.nasabah) {
+                const data = db.nasabah[n];
+                totalS += data.tabungan;
+                totalH += data.hutang;
+
+                // Add to datalist
+                const opt = document.createElement('option');
+                opt.value = n;
+                datalist.appendChild(opt);
+
+                if(data.tabungan > 0 || data.hutang > 0) {
+                    const status = getStatusNasabah(data);
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-gray-50 transition";
+                    tr.innerHTML = `
+                        <td class="px-4 py-3 border-b font-medium">${n}</td>
+                        <td class="px-4 py-3 border-b"><span class="status-badge ${status.class}">${status.label}</span></td>
+                        <td class="px-4 py-3 border-b text-red-600 font-bold">${fmt(data.hutang)}</td>
+                        <td class="px-4 py-3 border-b text-green-600 font-bold">${fmt(data.tabungan)}</td>
+                        <td class="px-4 py-3 border-b text-center">
+                            <button onclick="pilihNasabah('${n}')" class="bg-gray-100 text-gray-700 border px-2 py-1 rounded text-[10px] font-bold hover:bg-gray-200">PILIH</button>
+                        </td>
+                    `;
+                    tbodyN.appendChild(tr);
+                }
+            }
+
+            document.getElementById('total-simpanan').innerText = fmt(totalS);
+            document.getElementById('total-pinjaman').innerText = fmt(totalH);
+
+            // Render Logs
+            const fNama = document.getElementById('filter_nama').value.toLowerCase();
+            const fStart = document.getElementById('filter_tgl_mulai').value;
+            const fEnd = document.getElementById('filter_tgl_akhir').value;
+
+            const filteredLogs = db.logs.filter(l => {
+                return l.nama.toLowerCase().includes(fNama) && (!fStart || l.tgl >= fStart) && (!fEnd || l.tgl <= fEnd);
+            });
+
+            const tbodyL = document.getElementById('tabel-log');
+            tbodyL.innerHTML = "";
+            document.getElementById('no-data').classList.toggle('hidden', filteredLogs.length > 0);
+
+            filteredLogs.forEach(log => {
+                const tr = document.createElement('tr');
+                let clr = "text-gray-600";
+                if(log.type === 'angsuran') clr = "text-green-600 font-bold";
+                if(log.type === 'kas-in') clr = "text-blue-600 font-bold";
+                if(log.nominal < 0) clr = "text-red-500 font-bold";
+
+                tr.innerHTML = `
+                    <td class="px-4 py-2 border-b text-gray-400 font-mono">${log.tgl.split('-').reverse().join('/')}</td>
+                    <td class="px-4 py-2 border-b font-medium uppercase">${log.nama}</td>
+                    <td class="px-4 py-2 border-b text-gray-400 italic">${log.ket}</td>
+                    <td class="px-4 py-2 border-b text-right ${clr}">${log.nominal === 0 ? '-' : fmt(log.nominal)}</td>
+                `;
+                tbodyL.appendChild(tr);
+            });
+        }
+
+        function pilihNasabah(nama) {
+            document.getElementById('nama').value = nama;
+            document.getElementById('jenis').value = 'bayar';
+            toggleInputs();
+            document.getElementById('nominal').focus();
+        }
+
+        function resetFilter() {
+            document.getElementById('filter_nama').value = "";
+            document.getElementById('filter_tgl_mulai').value = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+            document.getElementById('filter_tgl_akhir').value = todayStr;
+            render();
+        }
+
+        setInterval(() => {
+            const clock = document.getElementById('clock');
+            if (clock) clock.innerText = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+        }, 1000);
+
+        render();
+        toggleInputs();
+    </script>
+</body>
+</html>
+
+```
